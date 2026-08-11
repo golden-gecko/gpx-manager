@@ -35,18 +35,27 @@ def haversine_meters(a, b):
     return 6371000.0 * (2 * atan2(sqrt(h), sqrt(1 - h)))
 
 
-def merge_test(f1: str, f2: str, f3: str, chunk_len: float = 10.0):
+def merge_test(f1: str, f2: str, f3: str, chunk_len: float = 10.0, coord_round: int = 5):
     """Open each input GPX file, split every original segment into non-overlapping
-    chunks no longer than chunk_len meters, and save those chunks as separate
-    GPXTrackSegment entries into the output file f3.
+    chunks no longer than chunk_len meters, compare chunks and remove duplicates,
+    then save unique chunks as separate GPXTrackSegment entries into the output file f3.
 
-    - Process files in order (f1 then f2).
+    - Process files in order (f1 then f2). First occurrence of a chunk is kept.
+    - Deduplication is direction-agnostic and uses rounded coordinates (coord_round decimals).
     - Output groups segments by input filename (one GPXTrack per input file).
     """
     gpx_out = gpxpy.gpx.GPX()
 
     def make_out_track(name):
         return gpxpy.gpx.GPXTrack(name=name)
+
+    def segment_key(chunk):
+        coords = [f"{p.latitude:.{coord_round}f},{p.longitude:.{coord_round}f}" for p in chunk]
+        fwd = "|".join(coords)
+        rev = "|".join(reversed(coords))
+        return fwd if fwd < rev else rev
+
+    seen = set()
 
     for f in (f1, f2):
         with open(f, 'r', encoding='utf-8') as fh:
@@ -78,6 +87,13 @@ def merge_test(f1: str, f2: str, f3: str, chunk_len: float = 10.0):
                     if len(chunk) < 2:
                         continue
 
+                    key = segment_key(chunk)
+                    if key in seen:
+                        # duplicate chunk -> skip
+                        continue
+
+                    seen.add(key)
+
                     out_seg = gpxpy.gpx.GPXTrackSegment()
                     for p in chunk:
                         out_seg.points.append(gpxpy.gpx.GPXTrackPoint(
@@ -90,7 +106,7 @@ def merge_test(f1: str, f2: str, f3: str, chunk_len: float = 10.0):
         if out_track.segments:
             gpx_out.tracks.append(out_track)
 
-    # write output GPX containing all chunks as separate segments grouped by input file
+    # write output GPX containing unique chunks as separate segments grouped by input file
     with open(f3, 'w', encoding='utf-8') as out_fh:
         out_fh.write(gpx_out.to_xml())
 
