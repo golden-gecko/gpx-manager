@@ -1,5 +1,3 @@
-from enum import unique
-
 import gpxpy
 import math
 
@@ -80,20 +78,14 @@ class Route:
         angle_a_b = d['azi1']
         angle_b_c = e['azi1']
 
-        if angle_a_b < 0.0:
-            angle_a_b = 180.0 + 180.0 - math.fabs(angle_a_b)
-
-        if angle_b_c < 0.0:
-            angle_b_c = 180.0 + 180.0 - math.fabs(angle_b_c)
-
-        angle_between = math.fabs(angle_a_b - angle_b_c)
+        angle_between = math.fabs((angle_b_c - angle_a_b + 180.0) % 360.0 - 180.0)
 
         return angle_between < min_angle
 
     def print_summary(self, points : list, indices : list, reason: str):
         points_to_delete_len = len(indices)
         points_len = len(points)
-        percentage = points_to_delete_len / points_len * 100
+        percentage = points_to_delete_len / points_len * 100 if points_len else 0
 
         self.logger.info(f'Deleting {points_to_delete_len} from {points_len} points ({percentage:.0f}%) because of {reason}')
 
