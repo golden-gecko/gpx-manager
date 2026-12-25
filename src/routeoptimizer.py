@@ -20,7 +20,8 @@ class RouteOptimizer:
             if os.path.isdir(filename):
                 for root, dirs, files in os.walk(filename):
                     for file in files:
-                        self.routes.append(Route(self.logger, os.path.join(root, file)))
+                        if file.lower().endswith('.gpx'):
+                            self.routes.append(Route(self.logger, os.path.join(root, file)))
             else:
                 self.routes.append(Route(self.logger, filename))
 
