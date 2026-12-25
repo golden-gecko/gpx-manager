@@ -34,14 +34,11 @@ class RouteOptimizer:
 
     @print_time
     def optimize(self, min_distance: float, min_angle: float):
-        """
         with ThreadPoolExecutor(max_workers=mp.cpu_count()) as executor:
-            for route in self.routes:
-                executor.submit(route.optimize, min_distance, min_angle)
-        """
+            futures = [executor.submit(route.optimize, min_distance, min_angle) for route in self.routes]
 
-        for route in self.routes:
-            route.optimize(min_distance, min_angle)
+            for future in futures:
+                future.result()
 
     @print_time
     def save_as_points(self, filename: str):
